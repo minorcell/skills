@@ -29,6 +29,7 @@ npx skills add minorcell/skills --skill tencent-meeting-transcript --global
 | Skill | 说明 |
 |---|---|
 | [writing-proposals](./skills/writing-proposals) | 起草、改写和评审技术提案、RFC、API、语言、工具、协议设计及实施计划。从真实用户场景出发，以小步推进、减法设计和明确边界形成可评审、可实现、可验证的方案，按风险选择简短模板、标准模板或完整规范。 |
+| [writing-product-design](./skills/writing-product-design) | 起草、改写和评审产品设计文档、PRD 与功能规格。提炼自 XBuilder 的 20 个产品设计主题，以业务概念、规则和用户场景明确状态、数据归属、权限、异常恢复与验收条件。 |
 | [tencent-meeting-transcript](./skills/tencent-meeting-transcript) | 从腾讯会议录制分享链接导出完整文字稿，复用浏览器登录会话捕获转写接口，合并分页、去重并检查缺段，保留发言人、时间戳和原文。 |
 
 ## 使用示例
@@ -42,6 +43,22 @@ npx skills add minorcell/skills --skill tencent-meeting-transcript --global
 ```
 
 `writing-proposals` 提供中文写作指导，输出语言和格式遵循用户要求及项目规范。不需要额外脚本、运行时或专用工具。
+
+安装产品设计文档技能：
+
+```bash
+npx skills add minorcell/skills --skill writing-product-design
+```
+
+安装后可以提出：
+
+```text
+使用 writing-product-design，把这个功能想法整理成产品设计文档，先定义概念与规则，再写用户场景：……
+使用 writing-product-design，评审这份 PRD 的状态变化、数据归属和失败恢复，指出会影响实现的歧义。
+使用 writing-product-design，为 AI 编辑功能补充草稿、采用、放弃和重新打开后的行为。
+```
+
+`writing-product-design` 关注产品行为与用户体验，`writing-proposals` 关注需要决策的技术变更。产品设计技能附带按场景选读的参考、评审方法和固定版本的来源索引，使用时无需访问 Builder 仓库，也不需要额外脚本或运行时。
 
 安装 `tencent-meeting-transcript` 后，可以提出：
 
@@ -61,6 +78,10 @@ skills/
 └── skills/
     ├── writing-proposals/
     │   ├── SKILL.md         # 中文指导、工作流程、模板和评审检查项
+    │   └── LICENSE
+    ├── writing-product-design/
+    │   ├── SKILL.md         # 产品设计流程、概念与规则、文档骨架
+    │   ├── references/      # 场景模式、评审验收、来源与版本边界
     │   └── LICENSE
     └── tencent-meeting-transcript/
         ├── SKILL.md         # 读取方式、完整性要求和导出流程
