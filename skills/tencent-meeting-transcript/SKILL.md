@@ -1,49 +1,54 @@
 ---
 name: tencent-meeting-transcript
-description: 从腾讯会议录制分享链接导出完整逐字稿或文字稿，复用用户已登录的浏览器会话读取转写接口，合并分页并保留发言人、时间戳和原文。适用于 meeting.tencent.com/meeting-record/shares 链接及腾讯会议文字稿归档；不用于创建会议或以智能纪要替代逐字稿。
+description: 从腾讯会议录制分享链接导出完整逐字稿或文字稿，优先直调转写 API（支持本地磁盘持久化 Cookie 缓存与主动分页拉取），必要时回退浏览器会话补登或 DOM 兜底。适用于 meeting.tencent.com/meeting-record/shares 链接及腾讯会议文字稿归档；不用于创建会议或以智能纪要替代逐字稿。
 license: MIT
 ---
 
-# 腾讯会议文字稿导出
+# 腾讯会议文字稿导出（API 优先）
 
-把用户有权访问的腾讯会议逐字稿保存到指定目录。优先使用现有浏览器登录会话和页面实际发出的转写请求，避免逐屏复制虚拟列表导致漏段。
+以**最短路径、API 接口优先**拿回完整准确的逐字稿。优先直接调用腾讯会议转写 API 并复用本地持久化 Cookie 缓存，避免每次重新登录或在页面上慢速滚动虚拟列表。
 
-## 定位会议与读取方式
+## 执行优先级
 
-1. 检查输出目录的项目约定和现有命名。保留已有文件，选择不冲突的名称；没有格式要求时输出 UTF-8 TXT，格式为 `发言人(HH:MM:SS): 原文`，段落之间空一行。
-2. 使用环境提供的浏览器工具打开用户给出的完整链接，核对标题和日期。先查看可用的浏览器会话；新建的隔离浏览器可能没有登录，而用户的 Chrome 已经登录。按工具的浏览器选择规则操作。
-3. 页面有原生文字稿下载功能时可以直接使用。没有下载入口或“另存为”不可用，但逐字稿可读时，读取页面自身的转写响应，见 [浏览器接口捕获](references/browser-capture.md)。录制文件、智能纪要、待办和逐字稿是不同内容。
-4. 若环境已有企业微信会议连接器或 CLI，且能定位到该会议并读取转写，也可使用它。先按该工具的文档验证授权及参数。分享链接的 UUID 不是企业微信 `meeting_id`，不要直接替换。遇到明确的权限不足停止该路径，改用用户已授权的浏览器访问。
+### 1. 本地 API 直拉（首选）
 
-登录、验证码或访问权限确实需要用户介入时，保留目标页面，按浏览器工具的接管流程说明具体操作。不能通过修改分享权限、扩大机器人权限等方式自行解决。
-
-## 完整性与原文
-
-- 抓取同一录制、同一语言的一组响应，直到接口明确返回 `more: false`。不要把页面当前显示的十几段或某个单独响应误认为全文。
-- 当前网页转写响应的结构为 `code`、`more`、`minutes.paragraphs[]`。段落包含 `pid`、`start_time`、`end_time`、`speaker.user_name`、`sentences[].words[].text`；时间单位是毫秒。接口可能变化，应以当次捕获为准。
-- 分页边界可能重复一个 `pid`。同一段落内容一致才去重；冲突时重新核对来源，不静默覆盖。按段落编号排序，确认从 0 开始且没有缺号。
-- 按接口顺序拼接 `words[].text` 和各句，不擅自增加空格、纠正识别错误、润色、总结或删去短句。展示的时间戳向下取整到秒。
-- “最后一段开始时间”不等于“最后一段结束时间”，也不一定等于录制总时长。报告时区分这三者。
-- 合并录制、多个录制文件或不同语言会有不同的编号上下文。分别捕获、核对和导出，不把它们直接混进同一个 `pid` 映射。
-
-## 导出与检查
-
-使用 [scripts/export-transcript.mjs](scripts/export-transcript.mjs) 做确定性转换，仅依赖 Node.js 内置模块。它接受一个接口响应或按获取顺序排列的响应数组，也支持多次传入 `--input`：
+1. 检查输出目录的项目约定和现有命名。保留已有文件，选择不冲突的名称；无特殊要求时输出 UTF-8 TXT，格式为 `发言人(HH:MM:SS): 原文`，段落之间空一行。
+2. 检查本地 Cookie/鉴权缓存 `~/.cache/tencent-meeting-transcript/auth.json`（用户自用本地缓存，**不要写入任何业务项目仓库**）。
+3. 若缓存存在（或用户直接提供了 Cookie / cURL），直接运行本地拉取脚本：
 
 ```bash
-node /absolute/path/to/tencent-meeting-transcript/scripts/export-transcript.mjs \
-  --input /temporary/path/pages.json \
-  --output /requested/directory/meeting-transcript.txt
+node /Users/mcell/.agents/skills/tencent-meeting-transcript/scripts/fetch-transcript.mjs \
+  --url "<分享链接>" \
+  --output "<目标路径/meeting-transcript.txt>"
 ```
 
-输入至少保留 `code`、`more` 和 `minutes.paragraphs`。可按参考文档去除无关的账户字段。脚本遇到接口错误、分页未结束、编号缺失、冲突重复段或已有目标文件时失败，不生成一份被误认为完整的结果。
+脚本会自动读取 `~/.cache/tencent-meeting-transcript/auth.json` 中的 Cookie，解析分享参数并循环调用 `https://meeting.tencent.com/wemeet-cloudrecording-webapi/v1/minutes/detail`（`start_pid` 递增分页），直到 `more: false`，再通过 `buildTranscript()` 校验完整性并落盘。
 
-如当前运行环境支持模块导入，也可在已捕获响应的 JavaScript 会话中调用 `buildTranscript(pages)`，再通过允许的文件写入工具以 UTF-8、独占创建方式保存返回的 `text`。遵循所在运行环境的 API 限制，不能为了写文件绕过工具约束。
+### 2. 浏览器补登 + 更新本地缓存 / 页面内主动 fetch
 
-保存后回读文件，核对段落数、首尾时间和至少一段页面原文。项目已有会议索引时，可补上新文件链接。完成回复说明会议标题、日期、文件路径、段落数和任何未解决的缺失；不要宣称不完整的捕获已完成。
+当本地无缓存、返回 401/403 或提示登录过期时：
 
-## 会话数据的处理
+1. 使用浏览器打开用户给出的完整链接，请用户扫码/登录并进入录制页面。
+2. 登录成功后，**优先获取可用认证状态并写回本地磁盘**（`~/.cache/tencent-meeting-transcript/auth.json`，权限 `0600`），再由本地 `fetch-transcript.mjs` 直接拉取全部接口分页：
+   - 若工具支持读取浏览器 Cookie 或已发起请求的 `Cookie` / 请求头，提取后通过 `fetch-transcript.mjs --save-auth` 持久化到 `~/.cache/tencent-meeting-transcript/auth.json`。
+   - 若工具支持 `page.evaluate` / CDP 但不能导出 Cookie，直接在页面上下文用 `fetch('/wemeet-cloudrecording-webapi/v1/minutes/detail?...')` 主动循环拉取直至 `more: false`，见 [API 与浏览器捕获](references/browser-capture.md)。
+3. 若环境已有企业微信会议连接器或 CLI 且有权限读取该会议转写，也可直接调用该接口。
 
-复用浏览器会话即可让原请求自动带认证信息，通常无需导出 Cookie。用户明确要求接口重放时，仅复用实际观察到的、用于读取该会议的请求及其必要认证信息，并受工具允许的能力约束。遇到 401、403 或签名过期，应回到正常登录或重新捕获，不构造绕过认证的请求。
+### 3. DOM 滚动兜底（仅前两步均受限时）
 
-Cookie、令牌、请求头和无关账户信息只在必要的运行内存中使用，不打印、不写入技能、仓库或交付文件。调试用响应文件放在仓库之外，优先只保存转写所需字段；不要把真实会议文字稿当公开测试样例。只在用户另行要求时提交或发布导出文件。
+当受限于浏览器沙箱（既无法导出 Cookie、网络监听响应体又被截断且禁用 `page.evaluate`）时，再滚动逐字稿虚拟列表按稳定 `pid` 分批采集，并交由 `scripts/export-transcript.mjs` 合并去重与校验连续性。
+
+## 完整性与原文规则
+
+- 必须拉取到接口明确返回 `more: false`（或 DOM 确认到达列表末尾且 `pid` 从 `0` 到末段连续无缺号）。
+- 转写响应结构：`code`、`more`、`minutes.paragraphs[]`（含 `pid`、`start_time`、`end_time`、`speaker.user_name`、`sentences[].words[].text`，时间单位毫秒）。
+- 分页边界允许重复 `pid`，内容完全一致才去重；冲突时报错不静默覆盖；严格按 `pid` 从 `0` 连续排序。
+- 按接口顺序拼接 `words[].text` 和各句，不擅自加空格、纠错、润色、总结或删句。时间戳向下取整到秒。
+- 区分“最后一段开始时间”、“最后一段结束时间”和“录制总时长”。
+- 多份录制或多语言分别拉取导出，不混入同一 `pid` 映射。
+
+## 本地缓存约定
+
+- Cookie 和请求头等本地鉴权缓存统一存放在 `~/.cache/tencent-meeting-transcript/auth.json`（`0600` 权限），方便跨会话免扫码复用。
+- **严禁将 `auth.json`、Cookie、Token 写入业务代码仓库或提交到 Git**；调试用中间文件放在临时目录或工具 artifact/scratch 目录。
+- 保存导出 TXT 后回读核对段落数与首尾段，若有项目会议索引（如 `READMD.md` / `README.md`）可按需补上链接。

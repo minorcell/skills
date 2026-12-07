@@ -30,7 +30,7 @@ npx skills add minorcell/skills --skill tencent-meeting-transcript --global
 |---|---|
 | [writing-proposals](./skills/writing-proposals) | 起草、改写和评审技术提案、RFC、API、语言、工具、协议设计及实施计划。从真实用户场景出发，以小步推进、减法设计和明确边界形成可评审、可实现、可验证的方案，按风险选择简短模板、标准模板或完整规范。 |
 | [writing-product-design](./skills/writing-product-design) | 起草、改写和评审产品设计文档、PRD 与功能规格。提炼自 XBuilder 的 20 个产品设计主题，以业务概念、规则和用户场景明确状态、数据归属、权限、异常恢复与验收条件。 |
-| [tencent-meeting-transcript](./skills/tencent-meeting-transcript) | 从腾讯会议录制分享链接导出完整文字稿，复用浏览器登录会话捕获转写接口，合并分页、去重并检查缺段，保留发言人、时间戳和原文。 |
+| [tencent-meeting-transcript](./skills/tencent-meeting-transcript) | 从腾讯会议录制分享链接导出完整文字稿，优先直调转写 API（支持本地持久化 Cookie 缓存与主动分页拉取），必要时回退浏览器补登或 DOM 兜底，合并分页、去重并检查缺段，保留发言人、时间戳和原文。 |
 
 ## 使用示例
 
@@ -67,7 +67,7 @@ npx skills add minorcell/skills --skill writing-product-design
 使用 tencent-meeting-transcript，通过已登录浏览器的转写接口导出原文，保留发言人和时间戳。
 ```
 
-导出技能需要可访问目标会议的浏览器工具；接口捕获方式需要该工具提供网络观察能力，附带的转换脚本需要 Node.js。企业微信会议 CLI 是可选读取方式。脚本不接收 Cookie，也不会自动登录或更改分享权限。
+导出技能优先读取 `~/.cache/tencent-meeting-transcript/auth.json` 本地持久化 Cookie 直调转写 API（`fetch-transcript.mjs`），仅在无缓存或认证失效时通过浏览器补登；本地脚本仅依赖 Node.js。Cookie 等本地鉴权缓存只保存在用户目录，不写入业务仓库。
 
 ## 目录规范
 
