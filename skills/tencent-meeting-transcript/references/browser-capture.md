@@ -37,7 +37,7 @@ GET https://meeting.tencent.com/wemeet-cloudrecording-webapi/v1/minutes/detail
 
 ## 2. 本地持久化 Cookie 缓存
 
-本地脚本 `scripts/fetch-transcript.mjs` 默认读写：
+本地脚本 `scripts/fetch_transcript.py`（仅依赖 Python 3 标准库）默认读写：
 
 ```text
 ~/.cache/tencent-meeting-transcript/auth.json
@@ -59,7 +59,7 @@ GET https://meeting.tencent.com/wemeet-cloudrecording-webapi/v1/minutes/detail
 写入方式：
 
 ```bash
-node /Users/mcell/.agents/skills/tencent-meeting-transcript/scripts/fetch-transcript.mjs \
+python3 <skill-dir>/scripts/fetch_transcript.py \
   --save-auth \
   --cookie "<从浏览器或请求头获取的 Cookie>"
 ```
@@ -67,7 +67,7 @@ node /Users/mcell/.agents/skills/tencent-meeting-transcript/scripts/fetch-transc
 保存后即可直接运行：
 
 ```bash
-node /Users/mcell/.agents/skills/tencent-meeting-transcript/scripts/fetch-transcript.mjs \
+python3 <skill-dir>/scripts/fetch_transcript.py \
   --url "https://meeting.tencent.com/meeting-record/shares?id=..." \
   --output "/path/to/meeting.txt"
 ```
@@ -118,4 +118,4 @@ async function fetchAllMinutes(baseQueryParams) {
 
 ## 4. 沙箱受限时的 DOM 滚动兜底
 
-如果运行环境的浏览器沙箱既限制网络响应体大小（例如截断到 2048 字节）、又禁用 `page.evaluate`，则按虚拟列表节点（如 `.minutes-module-paragraph` / `pid-*-content`）分批滚动采集 `pid`、`start_time`、`end_time`、`speaker`、`sentences`，拼装为分页 JSON 后交给 `scripts/export-transcript.mjs` 统一校验连续性与去重导出。
+如果运行环境的浏览器沙箱既限制网络响应体大小（例如截断到 2048 字节）、又禁用 `page.evaluate`，则按虚拟列表节点（如 `.minutes-module-paragraph` / `pid-*-content`）分批滚动采集 `pid`、`start_time`、`end_time`、`speaker`、`sentences`，拼装为分页 JSON 后交给 `scripts/export_transcript.py` 统一校验连续性与去重导出。

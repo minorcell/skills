@@ -17,26 +17,26 @@ license: MIT
 3. 若缓存存在（或用户直接提供了 Cookie / cURL），直接运行本地拉取脚本：
 
 ```bash
-node /Users/mcell/.agents/skills/tencent-meeting-transcript/scripts/fetch-transcript.mjs \
+python3 <skill-dir>/scripts/fetch_transcript.py \
   --url "<分享链接>" \
   --output "<目标路径/meeting-transcript.txt>"
 ```
 
-脚本会自动读取 `~/.cache/tencent-meeting-transcript/auth.json` 中的 Cookie，解析分享参数并循环调用 `https://meeting.tencent.com/wemeet-cloudrecording-webapi/v1/minutes/detail`（`start_pid` 递增分页），直到 `more: false`，再通过 `buildTranscript()` 校验完整性并落盘。
+脚本仅依赖 Python 3 标准库，会自动读取 `~/.cache/tencent-meeting-transcript/auth.json` 中的 Cookie，解析分享参数并循环调用 `https://meeting.tencent.com/wemeet-cloudrecording-webapi/v1/minutes/detail`（`start_pid` 递增分页），直到 `more: false`，再通过 `build_transcript()` 校验完整性并落盘。
 
 ### 2. 浏览器补登 + 更新本地缓存 / 页面内主动 fetch
 
 当本地无缓存、返回 401/403 或提示登录过期时：
 
 1. 使用浏览器打开用户给出的完整链接，请用户扫码/登录并进入录制页面。
-2. 登录成功后，**优先获取可用认证状态并写回本地磁盘**（`~/.cache/tencent-meeting-transcript/auth.json`，权限 `0600`），再由本地 `fetch-transcript.mjs` 直接拉取全部接口分页：
-   - 若工具支持读取浏览器 Cookie 或已发起请求的 `Cookie` / 请求头，提取后通过 `fetch-transcript.mjs --save-auth` 持久化到 `~/.cache/tencent-meeting-transcript/auth.json`。
+2. 登录成功后，**优先获取可用认证状态并写回本地磁盘**（`~/.cache/tencent-meeting-transcript/auth.json`，权限 `0600`），再由本地 `scripts/fetch_transcript.py` 直接拉取全部接口分页：
+   - 若工具支持读取浏览器 Cookie 或已发起请求的 `Cookie` / 请求头，提取后通过 `fetch_transcript.py --save-auth` 持久化到 `~/.cache/tencent-meeting-transcript/auth.json`。
    - 若工具支持 `page.evaluate` / CDP 但不能导出 Cookie，直接在页面上下文用 `fetch('/wemeet-cloudrecording-webapi/v1/minutes/detail?...')` 主动循环拉取直至 `more: false`，见 [API 与浏览器捕获](references/browser-capture.md)。
 3. 若环境已有企业微信会议连接器或 CLI 且有权限读取该会议转写，也可直接调用该接口。
 
 ### 3. DOM 滚动兜底（仅前两步均受限时）
 
-当受限于浏览器沙箱（既无法导出 Cookie、网络监听响应体又被截断且禁用 `page.evaluate`）时，再滚动逐字稿虚拟列表按稳定 `pid` 分批采集，并交由 `scripts/export-transcript.mjs` 合并去重与校验连续性。
+当受限于浏览器沙箱（既无法导出 Cookie、网络监听响应体又被截断且禁用 `page.evaluate`）时，再滚动逐字稿虚拟列表按稳定 `pid` 分批采集，并交由 `scripts/export_transcript.py` 合并去重与校验连续性。
 
 ## 完整性与原文规则
 
