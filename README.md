@@ -28,7 +28,7 @@ npx skills add minorcell/skills --skill tencent-meeting-transcript --global
 
 | Skill | 说明 |
 |---|---|
-| [writing-proposals](./skills/writing-proposals) | 起草、改写和评审技术提案、RFC、API、语言、工具、协议设计及实施计划。从真实用户场景出发，以小步推进、减法设计和明确边界形成可评审、可实现、可验证的方案，按风险选择简短模板、标准模板或完整规范。 |
+| [writing-proposals](./skills/writing-proposals) | 起草、改写、评审和提交到 GitHub Issue 的技术提案、RFC、API、语言、工具、协议设计及实施计划。从真实用户场景出发，以小步推进、减法设计和明确边界形成可评审、可实现、可验证的方案，同时规范协作状态与平台元信息（Issue Type、Labels、Priority/Effort/Proposal 等 Issue Fields 及 PR 追踪）。 |
 | [writing-product-design](./skills/writing-product-design) | 起草、改写和评审产品设计文档、PRD 与功能规格。提炼自 XBuilder 的 20 个产品设计主题，以业务概念、规则和用户场景明确状态、数据归属、权限、异常恢复与验收条件。 |
 | [tencent-meeting-transcript](./skills/tencent-meeting-transcript) | 从腾讯会议录制分享链接导出完整文字稿，优先直调转写 API（支持本地持久化 Cookie 缓存与主动分页拉取），必要时回退浏览器补登或 DOM 兜底，合并分页、去重并检查缺段，保留发言人、时间戳和原文。 |
 

@@ -1,6 +1,6 @@
 ---
 name: writing-proposals
-description: 用于起草、改写、评审或统一技术提案、RFC、设计议题、产品变更方案、API、语言、工具或协议提案，以及需要设计决策的实施计划。以真实用户场景为依据，强调小步推进、简单表达、减法设计和明确边界。
+description: 用于起草、改写、评审、统一或提交到 GitHub Issue 的技术提案、RFC、设计议题、产品变更方案、API、语言、工具或协议提案，以及需要设计决策的实施计划。以真实用户场景为依据，强调小步推进、简单表达、减法设计和明确边界，并规范提案的协作状态与平台元信息（Issue Type、Labels、Issue Fields 如 Priority/Effort/Proposal 及 PR 实施追踪）。
 license: MIT
 ---
 
@@ -83,12 +83,15 @@ license: MIT
 
 - 新起草的提案默认状态为“草稿”或“待评审”；未获评审确认或未核实落地前，不得标注为“已批准”或“已完成”。
 - **仓库内独立文档**（如 `docs/proposals/*.md`）：在 frontmatter 或标题下方保留最小元信息（状态、作者/负责人、更新日期、关联议题或 PR），不堆砌无关字段。
-- **Issue / PR 等协作平台**（如 GitHub Issue）：作者、创建时间、标签和开关状态由平台承载，正文不重复罗列；但**创建或更新 GitHub Issue 提案时，必须主动核实并补齐目标仓库/组织启用的平台元信息**，仅在平台字段无法表达时于正文补充决策状态或实施追踪（例如关闭时区分“已完成”还是“已放弃”）：
-  - **标题约定**：先查看同仓库近期提案 Issue（如 `[Proposal] ...`），保持命名一致。
-  - **Issue Type**：查询组织支持的 Issue Type（如 `Feat-Design`、`SysArch-Design`、`UED-Design`、`Feature` 等），按提案性质设置 `type`。
-  - **Labels**：通过 `gh label list` 核实仓库已有标签（如 `enhancement`、`proposal` 等），按需添加，不编造不存在的标签。
-  - **Issue Fields**：通过 `gh api orgs/<org>/issue-fields` 检查组织自定义字段（如 `Priority`、`Effort`、`Proposal` 的 `Draft`/`Accepted`/`Rejected` 等），并通过 `PATCH /repos/<owner>/<repo>/issues/<number>` 的 `issue_field_values`（`{"field_id": <id>, "value": "<选项名>"}`）一并补全；新建待评审提案的 `Proposal` 字段默认填 `Draft`，未经评审确认不得填 `Accepted`。
-  - **实施关联**：若已有对应实现 PR，需在 PR 中关联 Issue，并在 Issue 中补充实施追踪链接。
+- **Issue / PR 等协作平台**（如 GitHub Issue）：作者、创建时间、标签、类型、自定义字段和开关状态由平台承载，正文不重复罗列；**创建或更新 GitHub Issue 提案时，必须先查询并补齐目标仓库/组织启用的全部平台元信息**，仅在平台字段无法表达时于正文补充决策状态或实施追踪（例如关闭时区分“已完成”还是“已放弃”）：
+
+| 平台元信息 | 检查方式 | 设置规则 |
+| --- | --- | --- |
+| 标题约定 | 查看同仓库近期提案 Issue（如 `[Proposal] ...`） | 与仓库既有命名保持一致 |
+| Issue Type | GraphQL `organization.issueTypes` 或查看同类提案 | 按提案性质设置（如 `Feat-Design`、`SysArch-Design`、`UED-Design`、`Feature`） |
+| Labels | `gh label list` | 仅使用仓库已有标签（如 `enhancement`、`proposal`），不编造不存在的标签 |
+| Issue Fields | `gh api orgs/<org>/issue-fields` | 通过 `PATCH /repos/<owner>/<repo>/issues/<number>` 的 `issue_field_values`（`{"field_id": <id>, "value": "<选项名>"}`）补全：`Proposal` 默认 `Draft`（未经评审确认不得填 `Accepted`），按实际影响与工作量设置 `Priority`、`Effort` 等字段 |
+| 实施关联 | 检查是否已有对应实现 PR | 在 PR 正文关联 Issue（如 `Closes #<id>`），并在 Issue 中补充实施追踪链接 |
 
 ## 工作流程
 
@@ -99,6 +102,7 @@ license: MIT
 5. 用示例、规则和边界定义预期行为。
 6. 展示当前替代做法，说明新设计如何减少重复工作。
 7. 根据风险补充兼容性、错误处理、备选方案和测试，深度以支持决策为准。
+8. 交付到协作平台（如 GitHub Issue）时，按上表核实并补全标题约定、Issue Type、Labels、Issue Fields（含 `Proposal` 状态、`Priority`、`Effort` 等）及关联 PR。
 
 ## 模板选择
 
