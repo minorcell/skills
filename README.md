@@ -20,6 +20,9 @@ npx skills add minorcell/skills --skill writing-proposals --global
 
 # 全局安装腾讯会议文字稿导出技能
 npx skills add minorcell/skills --skill tencent-meeting-transcript --global
+
+# 全局安装 GitHub 组织日报整理技能
+npx skills add minorcell/skills --skill github-daily-report --global
 ```
 
 `-y` 可跳过确认提示；`--agent` 可指定要安装的 Agent 工具（如 `claude-code`、`cursor`），不指定则自动检测已安装的工具。
@@ -31,6 +34,7 @@ npx skills add minorcell/skills --skill tencent-meeting-transcript --global
 | [writing-proposals](./skills/writing-proposals) | 起草、改写、评审和提交到 GitHub Issue 的技术提案、RFC、API、语言、工具、协议设计及实施计划。从真实用户场景出发，以小步推进、减法设计和明确边界形成可评审、可实现、可验证的方案，同时规范协作状态与平台元信息（Issue Type、Labels、Priority/Effort/Proposal 等 Issue Fields 及 PR 追踪）。 |
 | [writing-product-design](./skills/writing-product-design) | 起草、改写和评审产品设计文档、PRD 与功能规格。提炼自 XBuilder 的 20 个产品设计主题，以业务概念、规则和用户场景明确状态、数据归属、权限、异常恢复与验收条件。 |
 | [tencent-meeting-transcript](./skills/tencent-meeting-transcript) | 从腾讯会议录制分享链接导出完整文字稿，优先直调转写 API（支持本地持久化 Cookie 缓存与主动分页拉取），必要时回退浏览器补登或 DOM 兜底，合并分页、去重并检查缺段，保留发言人、时间戳和原文。 |
+| [github-daily-report](./skills/github-daily-report) | 基于 `gh` CLI 拉取并汇总指定时间窗口内的 GitHub 组织活动，自动过滤个人仓库、核实 PR 的 Draft/Open/Merged/Closed 状态及 Issue 类型，生成简洁凝练、可直接复制发群的纯文本日报。 |
 
 ## 使用示例
 
@@ -69,6 +73,15 @@ npx skills add minorcell/skills --skill writing-product-design
 
 导出技能优先读取 `~/.cache/tencent-meeting-transcript/auth.json` 本地持久化 Cookie 直调转写 API（`fetch-transcript.mjs`），仅在无缓存或认证失效时通过浏览器补登；本地脚本仅依赖 Node.js。Cookie 等本地鉴权缓存只保存在用户目录，不写入业务仓库。
 
+安装 `github-daily-report` 后，可以提出：
+
+```text
+使用 github-daily-report，帮我总结今天在 GitHub 组织下的活动，我要提交日报。
+使用 github-daily-report，汇总 12 月 8 号至今我在组织仓库的 PR 和 Issue 进展。
+```
+
+日报技能通过本机已登录的 `gh` CLI 拉取并交叉核实组织仓库活动，自动区分 PR 的 `Draft` / `Open` / `Merged` / `Closed` 状态与类型，并以纯文本代码块输出，方便直接复制到群聊。
+
 ## 目录规范
 
 ```
@@ -83,11 +96,14 @@ skills/
     │   ├── SKILL.md         # 产品设计流程、概念与规则、文档骨架
     │   ├── references/      # 场景模式、评审验收、来源与版本边界
     │   └── LICENSE
-    └── tencent-meeting-transcript/
-        ├── SKILL.md         # 读取方式、完整性要求和导出流程
-        ├── references/      # 浏览器接口捕获方法
-        ├── scripts/         # 无第三方依赖的 TXT 转换脚本
-        ├── tests/           # 分页、原文和文件写入测试
+    ├── tencent-meeting-transcript/
+    │   ├── SKILL.md         # 读取方式、完整性要求和导出流程
+    │   ├── references/      # 浏览器接口捕获方法
+    │   ├── scripts/         # 无第三方依赖的 TXT 转换脚本
+    │   ├── tests/           # 分页、原文和文件写入测试
+    │   └── LICENSE
+    └── github-daily-report/
+        ├── SKILL.md         # 时间窗口筛选、gh 拉取核实与群聊日报模板
         └── LICENSE
 ```
 
