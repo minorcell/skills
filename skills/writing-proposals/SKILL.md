@@ -83,7 +83,12 @@ license: MIT
 
 - 新起草的提案默认状态为“草稿”或“待评审”；未获评审确认或未核实落地前，不得标注为“已批准”或“已完成”。
 - **仓库内独立文档**（如 `docs/proposals/*.md`）：在 frontmatter 或标题下方保留最小元信息（状态、作者/负责人、更新日期、关联议题或 PR），不堆砌无关字段。
-- **Issue / PR 等协作平台**（如 GitHub Issue）：作者、创建时间、标签和开关状态由平台承载，正文不重复罗列；仅补充平台无法表达的决策状态或实施追踪（例如关闭时区分“已完成”还是“已放弃”）。
+- **Issue / PR 等协作平台**（如 GitHub Issue）：作者、创建时间、标签和开关状态由平台承载，正文不重复罗列；但**创建或更新 GitHub Issue 提案时，必须主动核实并补齐目标仓库/组织启用的平台元信息**，仅在平台字段无法表达时于正文补充决策状态或实施追踪（例如关闭时区分“已完成”还是“已放弃”）：
+  - **标题约定**：先查看同仓库近期提案 Issue（如 `[Proposal] ...`），保持命名一致。
+  - **Issue Type**：查询组织支持的 Issue Type（如 `Feat-Design`、`SysArch-Design`、`UED-Design`、`Feature` 等），按提案性质设置 `type`。
+  - **Labels**：通过 `gh label list` 核实仓库已有标签（如 `enhancement`、`proposal` 等），按需添加，不编造不存在的标签。
+  - **Issue Fields**：通过 `gh api orgs/<org>/issue-fields` 检查组织自定义字段（如 `Priority`、`Effort`、`Proposal` 的 `Draft`/`Accepted`/`Rejected` 等），并通过 `PATCH /repos/<owner>/<repo>/issues/<number>` 的 `issue_field_values`（`{"field_id": <id>, "value": "<选项名>"}`）一并补全；新建待评审提案的 `Proposal` 字段默认填 `Draft`，未经评审确认不得填 `Accepted`。
+  - **实施关联**：若已有对应实现 PR，需在 PR 中关联 Issue，并在 Issue 中补充实施追踪链接。
 
 ## 工作流程
 
@@ -285,4 +290,5 @@ license: MIT
 - 示例是否准确到能够据此编写测试？
 - 是否说明兼容性和迁移要求？
 - 状态与元信息是否与事实一致（未确认前不标为“已批准”或“已完成”；已有实现时是否关联对应 PR 与实际范围）？
+- 提交到 GitHub Issue 时，是否已核实并设置目标仓库/组织启用的 Issue Type、Labels 与 Issue Fields（如 `Priority`、`Effort`、`Proposal`）？
 - 是否能在不扩大范围的情况下，将提案转成实施清单？
