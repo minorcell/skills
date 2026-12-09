@@ -19,6 +19,7 @@
 
 <p>
   <a href="#skills">Skills</a> &nbsp;·&nbsp;
+  <a href="https://minorcell.dev/skills">在线文档</a> &nbsp;·&nbsp;
   <a href="#安装">安装</a> &nbsp;·&nbsp;
   <a href="#使用">使用</a> &nbsp;·&nbsp;
   <a href="#目录结构">目录结构</a> &nbsp;·&nbsp;
@@ -31,12 +32,12 @@
 
 ## Skills
 
-| Skill | 说明 | 依赖 |
-| --- | --- | --- |
-| [`writing-proposals`](./skills/writing-proposals) | 起草、改写与评审技术提案、RFC、API/协议设计及实施计划，规范 GitHub Issue 元信息与 PR 追踪 | 无 |
-| [`writing-product-design`](./skills/writing-product-design) | 起草、改写与评审产品设计文档、PRD 与功能规格，明确业务规则、状态变化与验收条件 | 无 |
-| [`tencent-meeting-transcript`](./skills/tencent-meeting-transcript) | 从腾讯会议录制分享链接导出完整逐字稿，优先通过本地缓存 Cookie 直调转写 API 分页拉取并校验完整性 | Python 3（标准库） |
-| [`github-daily-report`](./skills/github-daily-report) | 拉取并核实指定时间窗口内的 GitHub 组织仓库活动，生成可直接发群的纯文本日报 | [`gh` CLI](https://cli.github.com/) |
+| Skill | 说明 | 依赖 | 在线文档 |
+| --- | --- | --- | --- |
+| [`writing-proposals`](./skills/writing-proposals) | 起草、改写与评审技术提案、RFC、API/协议设计及实施计划，规范 GitHub Issue 元信息与 PR 追踪 | 无 | [文档](https://minorcell.dev/skills/writing-proposals) |
+| [`writing-product-design`](./skills/writing-product-design) | 起草、改写与评审产品设计文档、PRD 与功能规格，明确业务规则、状态变化与验收条件 | 无 | [文档](https://minorcell.dev/skills/writing-product-design) |
+| [`tencent-meeting-transcript`](./skills/tencent-meeting-transcript) | 从腾讯会议录制分享链接导出完整逐字稿，优先通过本地缓存 Cookie 直调转写 API 分页拉取并校验完整性 | Python 3（标准库） | [文档](https://minorcell.dev/skills/tencent-meeting-transcript) |
+| [`github-daily-report`](./skills/github-daily-report) | 拉取并核实指定时间窗口内的 GitHub 组织仓库活动，生成可直接发群的纯文本日报 | [`gh` CLI](https://cli.github.com/) | [文档](https://minorcell.dev/skills/github-daily-report) |
 
 ## 安装
 
