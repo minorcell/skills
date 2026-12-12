@@ -70,10 +70,11 @@ pnpm exec wrangler r2 bucket create <bucket_name>
 以 `wrangler.example.jsonc` 为模板生成 `wrangler.jsonc`（已在 `.gitignore` 中，不会提交）：
 
 - 填入 `name`、`kv_namespaces[0].id` 与 `r2_buckets[0].bucket_name`。
+- **保留默认 `ratelimits` 配置**：模板自带 Workers 原生分层限流 Binding（`UNLOCK_RATE_LIMITER`、`API_AUTH_RATE_LIMITER`、`MISS_RATE_LIMITER`），随 `wrangler deploy` 自动生效，无需在控制台配置 WAF 限流，也不会误伤静态子资源或 `mshare deploy` 多文件上传。
 - **自定义域名模式**：保持 `workers_dev: false`，设置 `routes[0].pattern` 为用户域名且 `"custom_domain": true`。
 - **`workers.dev` 试用模式**：设置 `workers_dev: true` 并移除 `routes`。
 
-### 6. 生成并写入高熵 Secrets
+### 6. 生成并写入高熵 Secrets（含可选 Turnstile 无感人机验证）
 
 ```bash
 ADMIN_TOKEN=$(node -e "console.log(require('node:crypto').randomBytes(24).toString('base64url'))")
@@ -82,6 +83,26 @@ ADMIN_SECRET=$(node -e "console.log(require('node:crypto').randomBytes(32).toStr
 printf '%s' "$ADMIN_TOKEN" | pnpm exec wrangler secret put ADMIN_TOKEN
 printf '%s' "$ADMIN_SECRET" | pnpm exec wrangler secret put ADMIN_SECRET
 ```
+
+**可选增强：为口令解锁页启用 Cloudflare Turnstile**（若用户需要防多 IP 口令爆破，且已绑定自定义域名）：
+
+1. 优先尝试通过 Wrangler CLI 自动创建 Widget（需 Wrangler ≥ 4.109 且账号具备 `Account.Turnstile:Edit` 权限；切勿在终端或对话中打印返回的 `secret`）：
+   ```bash
+   # 在静默子 shell 中创建 Widget，将 sitekey 写入 wrangler.jsonc 的 vars.TURNSTILE_SITE_KEY，
+   # 将 secret 通过 stdin 直接管道写入 TURNSTILE_SECRET_KEY，不落盘、不回显
+   (
+     set +x
+     set -euo pipefail
+     json="$(pnpm exec wrangler turnstile widget create "mshare" --domain "<your-domain>" --mode managed --json)"
+     sitekey="$(printf '%s' "$json" | node -e 'const d=JSON.parse(require("fs").readFileSync(0,"utf8")); console.log(d.sitekey||"")')"
+     secret="$(printf '%s' "$json" | node -e 'const d=JSON.parse(require("fs").readFileSync(0,"utf8")); console.log(d.secret||"")')"
+     test -n "$sitekey" && test -n "$secret"
+     printf '%s' "$secret" | pnpm exec wrangler secret put TURNSTILE_SECRET_KEY
+     echo "TURNSTILE_SITE_KEY=$sitekey"
+   )
+   ```
+2. 将输出的 `TURNSTILE_SITE_KEY` 写入 `wrangler.jsonc` 的 `"vars": { "TURNSTILE_SITE_KEY": "<sitekey>" }`。
+3. **降级策略**：若 `wrangler turnstile` 报权限不足，提示用户可在 Cloudflare Dashboard 手动建 Widget 或直接跳过（默认内置的 `ratelimits` Binding 仍会保底生效；**禁止只配置其中一个变量**，半配置会触发 Fail-Closed 503）。
 
 ### 7. 部署 Worker、健康检查与 CLI 验收
 
