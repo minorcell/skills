@@ -92,10 +92,10 @@ pnpm deploy:worker
 curl -fsS -I "https://<your-domain>/"
 curl -fsS "https://<your-domain>/robots.txt"
 
-# 安装并登录本地 CLI，验证鉴权全链路
+# 安装并登录本地 CLI（login 默认校验远端连通性与口令），验证鉴权全链路
 npm install -g @minorcell/mshare
 mshare login --url "https://<your-domain>" --token "$ADMIN_TOKEN"
-mshare list
+mshare whoami
 ```
 
 ### 8. 部署交付清单
@@ -111,8 +111,8 @@ mshare list
 
 ### 前置检查
 
-1. 检查 `which mshare`；未安装则运行 `npm install -g @minorcell/mshare`。
-2. 执行 `mshare list` 验证登录态（配置在 `~/.config/mshare/config.json`，也支持环境变量 `MSHARE_URL` 与 `MSHARE_ADMIN_TOKEN`）。
+1. 检查 `which mshare` 与 `mshare --version`；未安装或版本低于 `0.2.0` 时运行 `npm install -g @minorcell/mshare`。
+2. 执行 `mshare whoami` 验证登录态与配置来源（配置在 `~/.config/mshare/config.json`，也支持环境变量 `MSHARE_URL` 与 `MSHARE_ADMIN_TOKEN`）。
 3. 若尚未部署网关，先按上方 **「一、从零自部署到 Cloudflare」** 引导完成部署，切勿编造或使用他人域名。
 
 ### 核心安全护栏
@@ -120,32 +120,40 @@ mshare list
 - **禁止默认公开**：除非用户明确要求公开，否则绝不传 `--public` 或 `--mode public`。
 - **必须带过期时间**：默认 `7d`，除非用户显式要求长期保留，否则不传 `--ttl never`。
 - **路径型相对路径检查**：网关按路径 `https://<your-domain>/<slug>/` 分发，发布前确认静态资源使用相对路径 `./` 而非根路径 `/`（例如前端框架构建需配置 `base: "./"`）。
-- **敏感渠道提醒**：若不希望口令出现在 URL 中，使用 `--mode password`。
+- **敏感渠道提醒**：若不希望口令出现在 URL 中，使用 `--mode password`（CLI 会直接返回独立口令）。
+- **自动化优先 `--json`**：需要解析链接、口令、访问次数或清理统计时，优先追加 `--json` 获取结构化输出。
 
 ### 常用命令
 
 ```bash
-# 配置网关地址与管理员口令
+# 登录（自动校验连通性与口令）、检查状态与退出
 mshare login --url https://<your-domain> --token <ADMIN_TOKEN>
+mshare whoami [--json]
+mshare logout
 
 # 发布目录或单文件 HTML（默认 token 模式 + 7 天自动过期；单文件自动映射为 index.html）
-mshare deploy ./dist --slug <slug> --ttl 7d
+mshare deploy ./dist --slug <slug> --ttl 7d [--json]
 mshare deploy ./report.html --slug q4-report --ttl 7d
 
 # 开启 SPA 路由回退
 mshare deploy ./dist --slug app-demo --spa --ttl 14d
 
-# 仅口令页进入（URL 不带明文 token）
+# 仅口令页进入（URL 不带明文 token，CLI 直接输出口令）
 mshare deploy ./dist --slug secret-demo --mode password --ttl 7d
 
 # 显式公开（仅在用户明确要求时使用）
 mshare deploy ./dist --slug public-demo --public --ttl 7d
 
-# 查看、续期、轮换口令、下线与彻底删除
-mshare list
+# 查看列表、单条详情（含访问次数/口令/版本）、口令滚动、续期、下线与清理
+mshare list [--status active|expired|disabled] [--json]
+mshare info <slug> [--json]
+mshare rotate <slug> [--json]               # 滚动单个分享口令
+mshare rotate --all [--json]                # 批量滚动全部在线受控分享口令
 mshare update <slug> --ttl 14d --rotate-token
-mshare revoke <slug>
-mshare delete <slug>
+mshare revoke <slug>                        # 立即下线（返回 410）
+mshare delete <slug>                        # 彻底删除 KV 与 R2 文件
+mshare prune --dry-run                      # 预览待清理的已过期分享项
+mshare prune [--json]                       # 一键清理全部已过期分享项
 ```
 
 ### 发布交付检查
