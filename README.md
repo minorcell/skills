@@ -33,7 +33,7 @@
 
 | Skill | 说明 | 依赖 | 在线文档 |
 | --- | --- | --- | --- |
-| [`writing-proposals`](./skills/writing-proposals) | 起草、拆解、改写与评审产品与交互提案（PRD / UED）、单模块特性提案（RFC / API / CLI / 协议）及系统架构总纲，规范 GitHub Issue 元信息与 PR 追踪 | 无 | [文档](https://minorcell.dev/skills/writing-proposals) |
+| [`writing-proposals`](./skills/writing-proposals) | 起草、拆解、改写与评审产品设计（PRD / 交互流程）、单模块功能与接口提案（RFC / API / CLI / 协议）及跨模块总体方案，规范 GitHub Issue 字段与 PR 追踪 | 无 | [文档](https://minorcell.dev/skills/writing-proposals) |
 | [`tencent-meeting-transcript`](./skills/tencent-meeting-transcript) | 从腾讯会议录制分享链接导出完整逐字稿，优先通过本地缓存 Cookie 直调转写 API 分页拉取并校验完整性 | Python 3（标准库） | [文档](https://minorcell.dev/skills/tencent-meeting-transcript) |
 | [`github-daily-report`](./skills/github-daily-report) | 拉取并核实指定时间窗口内的 GitHub 组织仓库活动，生成可直接发群的纯文本日报 | [`gh` CLI](https://cli.github.com/) | [文档](https://minorcell.dev/skills/github-daily-report) |
 | [`mshare`](./skills/mshare) | 自托管受控静态分享网关 [`minorcell/mshare`](https://github.com/minorcell/mshare) 的一体化技能：支持 AI 引导从零自部署到 Cloudflare，以及日常受控发布、续期与下线 | Node.js 20+、[Wrangler CLI](https://developers.cloudflare.com/workers/wrangler/) / `@minorcell/mshare` | [文档](https://minorcell.dev/skills/mshare) |
@@ -62,8 +62,8 @@ npx skills add minorcell/skills --skill <skill-name> --global
 安装后在对话中直接说明目标或显式点名对应 skill，例如：
 
 ```text
-使用 writing-proposals，把这段跨越多个模块的需求拆解为系统架构总纲与独立子提案：……
-使用 writing-proposals，评审这份提案的模块边界、状态正交性与异常恢复，并补全 GitHub Issue 元信息。
+使用 writing-proposals，把这段涉及多个模块的需求拆成一篇总体方案和几篇独立的子提案：……
+使用 writing-proposals，评审这份方案的模块边界、状态设计和异常恢复，并补齐 GitHub Issue 标签与字段。
 使用 tencent-meeting-transcript，导出这个腾讯会议分享链接的完整文字稿：……
 使用 github-daily-report，汇总今天我在 GitHub 组织仓库的进展并生成日报。
 使用 mshare，帮我把 minorcell/mshare 自部署到我的 Cloudflare 账号并完成登录验收。
