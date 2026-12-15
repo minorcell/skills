@@ -95,9 +95,9 @@ license: MIT
 
 ## 五、文档模板
 
-起草前按需阅读 [完整参考范例](references/examples.md) 中对应类型的范文以对齐篇幅尺度与契约颗粒度；涉及复杂交互或状态机制时按需阅读 [设计场景与评审检查](references/review-and-patterns.md)。目标仓库已有模板时，将核心内容映射至对应章节，无关小节直接省略。
+起草某种类型的提案前，按需阅读该类型对应的单篇范例（不一次性加载全部范例），以对齐篇幅尺度与契约颗粒度；涉及复杂交互或状态机制时按需阅读 [设计场景与评审检查](references/review-and-patterns.md)。目标仓库已有模板时，将核心内容映射至对应章节，无关小节直接省略。
 
-### 微提案（适用于单一规则、小参数变更或引入上游设计）
+### 微提案（适用于单一规则、小参数变更或引入上游设计 · 范例：[example-micro.md](references/example-micro.md)）
 
 ```md
 ### 提案内容
@@ -110,7 +110,7 @@ license: MIT
 说明现有解决方式及其不足；无替代做法时写“无”。
 ```
 
-### A. 产品与交互方案
+### A. 产品与交互方案（范例：[example-product-design.md](references/example-product-design.md)）
 
 ```md
 # <功能或主题名称>
@@ -136,7 +136,7 @@ license: MIT
 尚未确定的问题、影响范围与备选方案。
 ```
 
-### B. 单模块功能或接口提案
+### B. 单模块功能或接口提案（范例：[example-module-feature.md](references/example-module-feature.md)）
 
 ````md
 # 提案：<模块名> — <具体变更>
@@ -182,7 +182,7 @@ license: MIT
 列出待决策项，不混作既定结论。
 ````
 
-### C. 跨模块总体方案
+### C. 跨模块总体方案（范例：[example-system-architecture.md](references/example-system-architecture.md)）
 
 ```md
 # 总体方案：<系统或演进主题>
