@@ -10,7 +10,7 @@
 </p>
 
 <p>
-  <a href="#skills"><img src="https://img.shields.io/badge/Skills-5-6366f1?style=flat-square" alt="Skills" /></a>
+  <a href="#skills"><img src="https://img.shields.io/badge/Skills-4-6366f1?style=flat-square" alt="Skills" /></a>
   <a href="https://github.com/vercel-labs/skills"><img src="https://img.shields.io/badge/Agent_Skills-npx_skills-0ea5e9?style=flat-square" alt="Agent Skills" /></a>
   <a href="#skills"><img src="https://img.shields.io/badge/Python-3.9%2B_stdlib-3776ab?style=flat-square&logo=python&logoColor=white" alt="Python 3.9+" /></a>
   <a href="./LICENSE"><img src="https://img.shields.io/github/license/minorcell/skills?style=flat-square&color=10b981" alt="License" /></a>
@@ -33,8 +33,7 @@
 
 | Skill | 说明 | 依赖 | 在线文档 |
 | --- | --- | --- | --- |
-| [`writing-proposals`](./skills/writing-proposals) | 起草、改写与评审技术提案、RFC、API/协议设计及实施计划，规范 GitHub Issue 元信息与 PR 追踪 | 无 | [文档](https://minorcell.dev/skills/writing-proposals) |
-| [`writing-product-design`](./skills/writing-product-design) | 起草、改写与评审产品设计文档、PRD 与功能规格，明确业务规则、状态变化与验收条件 | 无 | [文档](https://minorcell.dev/skills/writing-product-design) |
+| [`writing-proposals`](./skills/writing-proposals) | 起草、拆解、改写与评审产品与交互提案（PRD / UED）、单模块特性提案（RFC / API / CLI / 协议）及系统架构总纲，规范 GitHub Issue 元信息与 PR 追踪 | 无 | [文档](https://minorcell.dev/skills/writing-proposals) |
 | [`tencent-meeting-transcript`](./skills/tencent-meeting-transcript) | 从腾讯会议录制分享链接导出完整逐字稿，优先通过本地缓存 Cookie 直调转写 API 分页拉取并校验完整性 | Python 3（标准库） | [文档](https://minorcell.dev/skills/tencent-meeting-transcript) |
 | [`github-daily-report`](./skills/github-daily-report) | 拉取并核实指定时间窗口内的 GitHub 组织仓库活动，生成可直接发群的纯文本日报 | [`gh` CLI](https://cli.github.com/) | [文档](https://minorcell.dev/skills/github-daily-report) |
 | [`mshare`](./skills/mshare) | 自托管受控静态分享网关 [`minorcell/mshare`](https://github.com/minorcell/mshare) 的一体化技能：支持 AI 引导从零自部署到 Cloudflare，以及日常受控发布、续期与下线 | Node.js 20+、[Wrangler CLI](https://developers.cloudflare.com/workers/wrangler/) / `@minorcell/mshare` | [文档](https://minorcell.dev/skills/mshare) |
@@ -63,8 +62,8 @@ npx skills add minorcell/skills --skill <skill-name> --global
 安装后在对话中直接说明目标或显式点名对应 skill，例如：
 
 ```text
-使用 writing-proposals，把以下 API 改造想法整理成技术提案：……
-使用 writing-product-design，评审这份 PRD 的状态变化与异常恢复。
+使用 writing-proposals，把这段跨越多个模块的需求拆解为系统架构总纲与独立子提案：……
+使用 writing-proposals，评审这份提案的模块边界、状态正交性与异常恢复，并补全 GitHub Issue 元信息。
 使用 tencent-meeting-transcript，导出这个腾讯会议分享链接的完整文字稿：……
 使用 github-daily-report，汇总今天我在 GitHub 组织仓库的进展并生成日报。
 使用 mshare，帮我把 minorcell/mshare 自部署到我的 Cloudflare 账号并完成登录验收。
