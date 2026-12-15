@@ -93,11 +93,20 @@ license: MIT
 | Issue Fields | `gh api orgs/<org>/issue-fields` | 调用 `PATCH /repos/<owner>/<repo>/issues/<number>` 传入 `issue_field_values`（`{"field_id": <id>, "value": "<选项名>"}`）：`Proposal` 默认填 `Draft`，按实际影响与工作量填 `Priority`、`Effort` 等 |
 | 实施关联 | 检查对应实现 PR | PR 正文关联 Issue（如 `Closes #<id>`）；实施完成或结案时在 Issue 补充追踪链接与实际落地范围 |
 
-## 五、文档模板
+## 五、文档模板与配套实战范例
 
-起草某种类型的提案前，按需阅读该类型对应的单篇范例（不一次性加载全部范例），以对齐篇幅尺度与契约颗粒度；涉及复杂交互或状态机制时按需阅读 [设计场景与评审检查](references/review-and-patterns.md)。目标仓库已有模板时，将核心内容映射至对应章节，无关小节直接省略。
+`references/` 目录以开源项目 `mshare` 的立项与迭代为主线，提供了一套**从产品交互、系统架构总纲到多个单模块子提案承接落地**的完整实战范例。起草对应类型提案前，按需选读匹配的单篇（或总纲+子提案组合），对齐契约深度、边界切法与客观语体：
 
-### 微提案（适用于单一规则、小参数变更或引入上游设计 · 范例：[example-micro.md](references/example-micro.md)）
+| 提案类型 | 适用场景 | 按需选读的配套范例 |
+| --- | --- | --- |
+| **产品与交互方案（`UED-Design`）** | 定义业务概念、多角色路径、状态优先级、异常恢复与可观察验收 | [example-ued-design.md](references/example-ued-design.md) |
+| **跨模块总体方案（`SysArch-Design`）** | 界定独立发布模块分工、保护系统基础前提、定位瓶颈并拆分子提案 | [example-sysarch-design.md](references/example-sysarch-design.md) |
+| **单模块功能提案（`Feat-Design`）** | 承接架构总纲或独立演进单一模块的数据模型、协议、安全与 CLI 契约 | • 存储协议与定时回收：[example-feat-worker-storage.md](references/example-feat-worker-storage.md)<br>• 同源隔离与限流安全：[example-feat-worker-security.md](references/example-feat-worker-security.md)<br>• CLI 生命周期与 JSON 契约：[example-feat-cli-lifecycle.md](references/example-feat-cli-lifecycle.md) |
+| **微提案** | 单一模块内的一条局部规则、容错降级或小参数变更 | [example-micro.md](references/example-micro.md) |
+
+涉及复杂状态流转或执行评审时，按需阅读 [设计场景与评审检查](references/review-and-patterns.md)。目标仓库已有模板时，将核心内容映射至对应章节，无关小节直接省略。
+
+### 微提案（范例：[example-micro.md](references/example-micro.md)）
 
 ```md
 ### 提案内容
@@ -110,7 +119,7 @@ license: MIT
 说明现有解决方式及其不足；无替代做法时写“无”。
 ```
 
-### A. 产品与交互方案（范例：[example-product-design.md](references/example-product-design.md)）
+### A. 产品与交互方案（`UED-Design` · 范例：[example-ued-design.md](references/example-ued-design.md)）
 
 ```md
 # <功能或主题名称>
@@ -136,7 +145,7 @@ license: MIT
 尚未确定的问题、影响范围与备选方案。
 ```
 
-### B. 单模块功能或接口提案（范例：[example-module-feature.md](references/example-module-feature.md)）
+### B. 单模块功能或接口提案（`Feat-Design` · 范例：[存储与回收](references/example-feat-worker-storage.md) / [安全隔离](references/example-feat-worker-security.md) / [CLI 契约](references/example-feat-cli-lifecycle.md)）
 
 ````md
 # 提案：<模块名> — <具体变更>
@@ -182,7 +191,7 @@ license: MIT
 列出待决策项，不混作既定结论。
 ````
 
-### C. 跨模块总体方案（范例：[example-system-architecture.md](references/example-system-architecture.md)）
+### C. 跨模块总体方案（`SysArch-Design` · 范例：[example-sysarch-design.md](references/example-sysarch-design.md)）
 
 ```md
 # 总体方案：<系统或演进主题>
