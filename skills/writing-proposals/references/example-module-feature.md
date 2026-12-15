@@ -4,88 +4,87 @@
 
 ---
 
-# 提案：`static-hosting` — 支持 Bucket 静态站点按版本 Tag 切换与回滚
+# 提案：`api-auth` — 支持 API Key 轮换宽限期（双密钥过渡）
 
 ## 1. 摘要与归属模块
-归属独立发布模块 `static-hosting`。为启用静态站点托管的存储空间（Bucket）新增可选的“版本目录指针（Active Tag）”机制：每次发布将静态产物上传至独立版本前缀，通过原子更新指针完成上线或秒级回滚，无需重传文件。
+归属独立发布模块 `api-auth`。为服务间调用的 API Key 新增带可选宽限期（`grace_period_seconds`）的原子轮换接口：签发新密钥的同时允许旧密钥在指定过渡窗口内继续通过校验，消除调用方多实例滚动更新配置期间的鉴权中断。
 
 ## 2. 场景与动机
-多个前端站点（主页、文档站、活动专题页）直接托管在静态存储上。高频发布时，一旦新版前端资源存在样式错乱或配置错误，调用方需要立即回退至上一可用版本，并保留近期历史版本供排查对比。
+生产环境的下游服务、CI 流水线与定时任务通常在多台节点上并发持有同一个 API Key。执行定期合规轮换时，新密钥写入配置中心并分发至全部运行实例需要数分钟至数小时。
 
-一句话需求：在不引入动态网关的前提下，为静态托管空间提供原子切换线上版本与秒级回滚的能力。
+一句话需求：在不中断在线流量的前提下完成单条 API Key 的平滑轮换，并保留同一密钥 ID 的调用审计连续性。
 
 ## 3. 当前替代做法
-调用方每次发布直接覆盖根目录同名文件（如 `index.html` 与资源清单）：
-- 覆盖过程中存在新旧 HTML 与静态资源短暂不匹配的窗口；
-- 发现线上问题需回滚时，只能重新拉取旧提交跑完整构建并再次全量覆盖上传，耗时数分钟且旧构建环境可能已变化。
+调用方先手动创建第二条新 API Key，逐台替换线上实例配置，观察无流量后再手动删除旧 Key：
+- 操作步骤繁琐，旧 Key 经常因遗忘而长期未清理，扩大泄露暴露面；
+- 新旧两条 Key 拥有不同的 `key_id`，导致同一业务客户端的配额统计与调用审计日志被切断。
 
 ## 4. 目标与边界
-- **目标**：支持按版本 Tag 隔离存储静态构建产物；支持单次 API 调用毫秒级切换当前生效 Tag；完全兼容未开启该特性的存量 Bucket。
-- **不在本次范围内**：不提供按流量比例灰度的动态分流（属边缘网关模块职责）；不负责构建产物的自动编译。
-- **外部模块依赖**：CDN 缓存在指针切换后的主动刷新复用 `cdn-purger` 模块现有接口，无需新增外部改造。
+- **目标**：保持 `key_id` 与绑定权限不变，单次调用完成新密钥签发与旧密钥倒计时作废；支持密钥疑似泄露时传入 `0` 秒宽限期立即吊销旧密钥；完全兼容存量单密钥校验逻辑。
+- **不在本次范围内**：不负责将新密钥自动推送至外部配置中心或第三方托管平台；不改变交互式用户网页登录 Session 的刷新机制（属 `session-manager` 模块职责）。
+- **外部模块依赖**：审计日志复用 `audit-log` 模块既有事件通道，仅新增 `api_key.rotated` 事件类型，无阻塞依赖。
 
 ## 5. 设计方案
 
 ### 5.1 核心规则与状态模型
-- 版本指针为 **Bucket 级可选开关**（`versioned_routing: boolean`，默认 `false`）：
-  - `false`（默认）：完全走既有根目录直接寻址逻辑，存量 Bucket 零改动、零性能损耗。
-  - `true`：Bucket 元数据维护 `active_tag` 字段；外部访问 `/path/to/file` 时，内部映射读取 `/_releases/<active_tag>/path/to/file`。
-- 切换 `active_tag` 前必须校验 `/_releases/<target_tag>/index.html` 已存在，防止切向空目录或未传完的版本导致全站 404。
-- 历史版本清理由 Bucket 生命周期规则按保留最近 N 个 Tag 自动执行，避免历史产物无限堆积。
+- 每条 API Key 记录除主密钥摘要 `primary_secret_hash` 外，新增可选的过渡密钥摘要 `retiring_secret_hash` 与过期时间戳 `retiring_expires_at`（默认均为空）。
+- **宽限期范围**：`grace_period_seconds` 取值范围为 `0 ~ 604800`（最长 7 天），未传时默认 `86400`（24 小时）；传入 `0` 时立即清空 `retiring_secret_hash`。
+- **校验规则**：鉴权中间件按密钥前缀定位 `key_id` 后，优先比对 `primary_secret_hash`；若不匹配且 `now < retiring_expires_at`，再比对 `retiring_secret_hash`。命中过渡旧密钥时正常放行，并在响应头附加 `Warning: 299 - "API key is retiring"` 供调用方监控排查未更新节点。
+- **重复轮换保护**：当某条 Key 仍处于过渡宽限期内（`retiring_expires_at > now`）时，若再次调用轮换接口且未显式声明 `force: true`，拒绝执行并返回冲突错误，防止误操作提前挤掉尚未替换完的旧密钥。
 
 ### 5.2 接口与命令契约
 
 ```http
-PUT /v1/buckets/{bucket}/hosting/active-tag
+POST /v1/api-keys/{key_id}/rotate
 Content-Type: application/json
 
 {
-  "tag": "20261215-r2",
-  "purgeEntryCache": true
+  "gracePeriodSeconds": 3600,
+  "force": false
 }
 ```
 
-成功返回 `200 OK`：
+成功返回 `200 OK`（新密钥明文仅在此响应中返回一次）：
 ```json
 {
-  "bucket": "site-prod",
-  "previousTag": "20261214-r1",
-  "activeTag": "20261215-r2",
-  "switchedAt": "2026-12-15T06:00:00Z"
+  "keyId": "key_01J9Z8X",
+  "newSecret": "sk_live_9f8a7b6c...",
+  "retiringKeyValidUntil": "2026-12-15T07:00:00Z",
+  "rotatedAt": "2026-12-15T06:00:00Z"
 }
 ```
 
 ### 5.3 行为示例
 
 ```text
-当前形式（未开启版本路由）：
-GET /pricing.html  -> 读取 Bucket 对象 pricing.html
+1. 平滑轮换（宽限期 3600 秒）：
+POST /v1/api-keys/key_01/rotate {"gracePeriodSeconds": 3600}
+-> 宽限期内使用新密钥请求：返回 200 OK
+-> 宽限期内使用旧密钥请求：返回 200 OK，附带响应头 Warning: 299 - "API key is retiring"
+-> 3601 秒后使用旧密钥请求：返回 401 Unauthorized (KEY_EXPIRED)
 
-提议形式（versioned_routing=true, active_tag="v2"）：
-GET /pricing.html  -> 读取 Bucket 对象 _releases/v2/pricing.html
+2. 紧急泄露吊销（宽限期 0 秒）：
+POST /v1/api-keys/key_01/rotate {"gracePeriodSeconds": 0, "force": true}
+-> 旧密钥立即返回 401 Unauthorized (INVALID_KEY)，新密钥立即生效
 
-回滚至 v1：
-PUT /v1/buckets/site-prod/hosting/active-tag {"tag":"v1"}
-GET /pricing.html  -> 读取 Bucket 对象 _releases/v1/pricing.html
-
-无效情况（目标版本未上传入口文件）：
-PUT /v1/buckets/site-prod/hosting/active-tag {"tag":"v3-incomplete"}
--> 返回 409 Conflict (RELEASE_ENTRY_MISSING)，active_tag 保持 "v1" 不变
+3. 宽限期内误触发二次轮换：
+POST /v1/api-keys/key_01/rotate {"gracePeriodSeconds": 3600}
+-> 返回 409 Conflict (ROTATION_IN_PROGRESS)，现有主密钥与过渡密钥均保持不变
 ```
 
 ### 5.4 错误处理、系统前提与兼容性
 
 | 条件 | 状态码与错误码 | 处理行为 |
 | --- | --- | --- |
-| Bucket 未开启 `versioned_routing` | `400 ROUTING_NOT_ENABLED` | 拒绝切换，提示先启用版本路由并指定初始 Tag |
-| 目标 Tag 下缺少 `index.html` | `409 RELEASE_ENTRY_MISSING` | 拒绝切换，原 `active_tag` 保持不变 |
-| 并发提交两个不同 Tag 切换 | `200` / `409`（支持可选 `expectedPreviousTag`） | 传入乐观锁参数且不匹配时返回 `409 STALE_TAG` |
+| `gracePeriodSeconds` 为负数或超 7 天 | `400 INVALID_GRACE_PERIOD` | 拒绝执行，提示合法数值区间 |
+| Key 已处于已吊销终态（`revoked`） | `409 KEY_ALREADY_REVOKED` | 拒绝轮换，已吊销密钥不可复活 |
+| 宽限期内未传 `force: true` 重复轮换 | `409 ROTATION_IN_PROGRESS` | 拒绝覆盖，返回当前过渡密钥的剩余到期时间 |
 
-- **系统前提与兼容性**：不改变静态托管层无状态、免登录、纯对象读取的前提；未开启开关的存量 Bucket 不读写新元数据字段，回归风险趋近于零。
+- **系统前提与兼容性**：保持鉴权层无会话、单次哈希缓存查验的性能前提（同一 `key_id` 缓存条目仅增加两个定长可空字段，无需额外查表）；存量未轮换过的 Key 字段为空，既有校验行为与延迟零变化。
 
 ## 6. 备选方案
-- **方案 A：前置 Nginx / 动态 SSR 服务做版本路由**：需维护有状态服务端实例并承担流量转发开销，削弱了对象存储直接托管静态站的简洁性与高可用优势，故不采用。
+- **方案 A：自动新建一条继承权限的子 Key 并定时删除父 Key**：会导致 `key_id` 变化，下游按 `key_id` 配置的速率限制桶与财务对账聚合全部失效，故不采用。
 
 ## 7. 验证策略与变更清单
-- **验证断言**：① 默认 Bucket 读写路径与耗时无变化；② 启用版本路由后切换 `v1 -> v2 -> v1`，读取结果立即对应切换且缺失 `index.html` 时切换被拦截；③ 保留最近 10 个版本的定期清理任务不会误删当前 `active_tag` 指向的版本。
-- **变更清单**：`bucket-meta` 新增可选字段 `versioned_routing` 与 `active_tag`；静态寻址中间件增加前缀映射分支；CLI 新增 `hosting release switch <tag>` 子命令及集成测试。
+- **验证断言**：① 轮换后新旧密钥在宽限期内共享同一 `key_id` 的限流配额；② 过渡期届满后无需后台定时清理任务即可在读取时精准拦截旧密钥；③ `gracePeriodSeconds: 0` 能在单次缓存失效周期内立即阻断旧密钥。
+- **变更清单**：`api_keys` 存储结构新增可空字段 `retiring_secret_hash` 与 `retiring_expires_at`；鉴权校验函数补充过渡分支与告警响应头；新增 `POST /v1/api-keys/{key_id}/rotate` 接口与对应 CLI `auth key rotate` 命令。
